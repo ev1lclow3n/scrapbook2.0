@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>My Google AI Studio App</title>
+    <script type="module" crossorigin src="./assets/index-C3DA_5l_.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BcWBkDEv.css">
+  </head>
+  <body>
+    <div id="root"></div>
+  
+<script>
+(function () {
+  let audioCtx = null;
+  let isPlaying = false;
+  let activeOscillators = [];
+
+  const melody = [
+    { freq: 261.63, duration: 300 },
+    { freq: 329.63, duration: 300 },
+    { freq: 392.00, duration: 300 },
+    { freq: 523.25, duration: 500 },
+    { freq: 392.00, duration: 300 },
+    { freq: 329.63, duration: 300 },
+    { freq: 261.63, duration: 600 }
+  ];
+
+  function stopMusic() {
+    activeOscillators.forEach(o => {
+      try { o.stop(); } catch(e) {}
+    });
+    activeOscillators = [];
+    isPlaying = false;
+  }
+
+  async function playMelodyLoop() {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+
+    isPlaying = true;
+
+    while (isPlaying) {
+      for (const note of melody) {
+        if (!isPlaying) break;
+
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+
+        osc.type = "sine";
+        osc.frequency.value = note.freq;
+
+        gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        osc.start();
+        osc.stop(audioCtx.currentTime + note.duration / 1000);
+
+        activeOscillators.push(osc);
+
+        await new Promise(r => setTimeout(r, note.duration));
+      }
+    }
+  }
+
+  function setupMusicButton() {
+    const buttons = document.querySelectorAll("button");
+
+    buttons.forEach(btn => {
+      const svg = btn.querySelector("svg");
+
+      if (!svg) return;
+
+      const label = (svg.innerHTML || "").toLowerCase();
+
+      if (
+        label.includes("circle") ||
+        label.includes("path")
+      ) {
+        btn.addEventListener("click", async () => {
+          if (!isPlaying) {
+            await playMelodyLoop();
+          } else {
+            stopMusic();
+          }
+        });
+      }
+    });
+  }
+
+  window.addEventListener("load", () => {
+    setTimeout(setupMusicButton, 1500);
+  });
+})();
+</script>
+
+</body>
+</html>
+
